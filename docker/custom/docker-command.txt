@@ -1,0 +1,20 @@
+
+
+docker run -d -it \
+           -e IS_DOCKER=is_docker \
+           -e SECRET_KEY=dbcjqheupqjsuwsm \
+           -e MYSQL_USER=root \
+           -e MYSQL_ADDR=127.0.0.1:3306 \
+           -e MYSQL_PASSWORD=my-secret-pw \
+           -e Y_LANG=zh_CN \
+           -e MYSQL_DB=yearning \
+           yeelabs/yearning
+
+
+
+docker run -d -it \
+           --name yearning \
+           -p8000:8000 \
+           -e IS_DOCKER=is_docker \
+           -e Y_LANG=zh_CN \
+           yearning:1.0

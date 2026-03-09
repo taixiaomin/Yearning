@@ -15,15 +15,19 @@ package model
 
 import (
 	"Yearning-go/src/i18n"
+	"context"
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
 	"github.com/BurntSushi/toml"
 	"github.com/cookieY/yee/logger"
 	mmsql "github.com/go-sql-driver/mysql"
+	"golang.org/x/net/proxy"
 	drive "gorm.io/driver/mysql"
 	"gorm.io/gorm"
+	"net"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -145,5 +149,39 @@ func InitDSN(dsn DSN) (string, error) {
 	if isTLS == true {
 		cfg.TLSConfig = "custom"
 	}
+
+	id := strings.Contains(dsn.Host, "v4b-id-prod-b2c-replica-1")
+	if id {
+		// 1. 创建 SOCKS5 代理拨号器
+		socksDialer := newSocket5()
+
+		// 2. 注册 MySQL 驱动的拨号上下文
+		mmsql.RegisterDialContext("tcp", func(ctx context.Context, addr string) (net.Conn, error) {
+			if contextDialer, ok := socksDialer.(proxy.ContextDialer); ok {
+				return contextDialer.DialContext(ctx, "tcp", addr)
+			}
+			return socksDialer.Dial("tcp", addr)
+		})
+	}
+
 	return cfg.FormatDSN(), nil
+}
+
+func newSocket5() proxy.Dialer {
+	proxyHost := "47.241.105.112"
+	proxyPort := "1080"
+	proxyUser := "xiaomin.tai"
+	proxyPassword := "GP6Qb53B"
+
+	socksDialer, err := proxy.SOCKS5("tcp", net.JoinHostPort(proxyHost, proxyPort), &proxy.Auth{
+		User:     proxyUser,
+		Password: proxyPassword,
+	}, &net.Dialer{
+		Timeout:   30 * time.Second,
+		KeepAlive: 30 * time.Second,
+	})
+	if err != nil {
+		panic(fmt.Sprintf("Failed to create SOCKS5 dialer: %v", err))
+	}
+	return socksDialer
 }
